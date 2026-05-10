@@ -1,0 +1,357 @@
+{
+  "idea": "simple expense tracker for personal use",
+  "created_at": "2026-05-11T02:31:36.274626",
+  "stage": "qa-done",
+  "brief": {
+    "name": "weekly-expense-tracker",
+    "one_liner": "Log daily expenses by category and see where your money goes this week.",
+    "users": "One person (you) testing whether category breakdowns reveal spending patterns.",
+    "core_flows": [
+      "Open app, see a simple form to add expense (amount, category dropdown, optional note)",
+      "Submit expense, it saves and appears in a list below the form",
+      "View a summary showing total spent and breakdown by category (e.g., Food: $45, Transport: $12)"
+    ],
+    "data_model": [
+      {
+        "entity": "Expense",
+        "fields": [
+          "id",
+          "amount",
+          "category",
+          "note",
+          "date_created"
+        ]
+      },
+      {
+        "entity": "Category",
+        "fields": [
+          "id",
+          "name"
+        ]
+      }
+    ],
+    "stack_hints": {
+      "needs_auth": false,
+      "needs_database": true,
+      "needs_realtime": false,
+      "expected_complexity": "simple",
+      "deploy_target": "local",
+      "notes": "SQLite with a single expenses table. Pre-populate 5\u20136 categories (Food, Transport, Entertainment, Utilities, Other). Form submits to a simple endpoint that inserts into DB. Summary view queries expenses from this week and groups by category. No deletion, no editing, no user accounts. Hardcode today's date on each entry."
+    },
+    "explicitly_out_of_scope": [
+      "User accounts or authentication",
+      "Multi-user support",
+      "Historical data beyond this week",
+      "Recurring expenses or budgets",
+      "Charts or visualizations beyond text summary",
+      "Mobile app",
+      "Bank or payment integrations",
+      "Receipt uploads or OCR",
+      "Data export or reports",
+      "Categories customization",
+      "Expense editing or deletion"
+    ],
+    "future_considerations": [
+      "If the hypothesis validates, add multi-week or monthly views to see trends",
+      "Add basic charts (pie chart by category) if users find raw numbers hard to parse",
+      "User accounts if you want to run this for others",
+      "Mobile app for on-the-go logging"
+    ],
+    "success_criteria": "You can log 10 expenses across 3\u20134 categories and see a summary showing which category consumed the most money, proving that categorization helps you spot spending patterns."
+  },
+  "spec": {
+    "stack": "flask-server-rendered",
+    "stack_reasoning": "Simple single-user CRUD app with database persistence, no auth, no JS framework needed. Flask + Jinja templates + SQLite is the fastest path to MVP.",
+    "entry_point": "app.py",
+    "runtime": "python app.py",
+    "port": 5000,
+    "dependencies": {
+      "python": [
+        "flask"
+      ],
+      "node": []
+    },
+    "files": [
+      {
+        "path": "database.py",
+        "purpose": "SQLite setup, schema initialization, and database helper functions (insert expense, fetch weekly expenses, group by category)",
+        "depends_on": []
+      },
+      {
+        "path": "app.py",
+        "purpose": "Flask app entry point. Routes: GET / (show form + expense list + summary), POST /add-expense (insert and redirect)",
+        "depends_on": [
+          "database.py"
+        ]
+      },
+      {
+        "path": "templates/base.html",
+        "purpose": "Base template with header, navigation, and block for page content. Minimal styling inline.",
+        "depends_on": []
+      },
+      {
+        "path": "templates/index.html",
+        "purpose": "Main page. Extends base.html. Contains: add-expense form, expense list, weekly summary by category",
+        "depends_on": [
+          "templates/base.html"
+        ]
+      },
+      {
+        "path": "static/style.css",
+        "purpose": "Minimal CSS for form, list, and summary styling. Single-column layout, readable typography.",
+        "depends_on": []
+      }
+    ],
+    "build_order": [
+      "database.py",
+      "static/style.css",
+      "templates/base.html",
+      "templates/index.html",
+      "app.py"
+    ],
+    "routes_summary": [
+      {
+        "method": "GET",
+        "path": "/",
+        "purpose": "Render index page: expense form (category dropdown), list of expenses from this week, summary grouped by category with totals"
+      },
+      {
+        "method": "POST",
+        "path": "/add-expense",
+        "purpose": "Accept form submission (amount, category, note). Validate amount, insert into DB with today's date, redirect to GET /"
+      }
+    ],
+    "database_schema": {
+      "description": "Two tables: categories (predefined, not user-editable) and expenses (one row per logged expense)",
+      "tables": [
+        {
+          "name": "categories",
+          "columns": [
+            {
+              "name": "id",
+              "type": "INTEGER PRIMARY KEY AUTOINCREMENT"
+            },
+            {
+              "name": "name",
+              "type": "TEXT UNIQUE NOT NULL"
+            }
+          ]
+        },
+        {
+          "name": "expenses",
+          "columns": [
+            {
+              "name": "id",
+              "type": "INTEGER PRIMARY KEY AUTOINCREMENT"
+            },
+            {
+              "name": "amount",
+              "type": "REAL NOT NULL"
+            },
+            {
+              "name": "category_id",
+              "type": "INTEGER NOT NULL REFERENCES categories(id)"
+            },
+            {
+              "name": "note",
+              "type": "TEXT"
+            },
+            {
+              "name": "date_created",
+              "type": "DATE NOT NULL"
+            }
+          ]
+        }
+      ]
+    },
+    "seed_data": {
+      "categories": [
+        "Food",
+        "Transport",
+        "Entertainment",
+        "Utilities",
+        "Healthcare",
+        "Other"
+      ]
+    },
+    "notes": [
+      "Database is initialized on app start. If expenses.db exists, it is reused; if not, schema is created and categories are seeded.",
+      "Expenses are always logged with today's date (no manual date picker).",
+      "Weekly summary groups expenses by category and shows total per category + grand total.",
+      "No deletion, editing, or multi-week views in MVP.",
+      "Form validation: amount must be > 0, category must be selected. Server-side only (no JS).",
+      "Expense list shows most recent first.",
+      "Summary shows categories with at least one expense; zero-spend categories omitted."
+    ]
+  },
+  "build_log": [
+    {
+      "file": "database.py",
+      "chars": 2952,
+      "cost_usd": 0.007371000000000001,
+      "cached_tokens": 0
+    },
+    {
+      "file": "static/style.css",
+      "chars": 3237,
+      "cost_usd": 0.010357,
+      "cached_tokens": 0
+    },
+    {
+      "file": "templates/base.html",
+      "chars": 2403,
+      "cost_usd": 0.0066300000000000005,
+      "cached_tokens": 0
+    },
+    {
+      "file": "templates/index.html",
+      "chars": 6151,
+      "cost_usd": 0.012897,
+      "cached_tokens": 0
+    },
+    {
+      "file": "app.py",
+      "chars": 1884,
+      "cost_usd": 0.006531,
+      "cached_tokens": 0
+    }
+  ],
+  "errors": [],
+  "total_cost_usd": 0.060984,
+  "calls": [
+    {
+      "role": "pm-questions",
+      "timestamp": "2026-05-11T02:31:42.064991",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 366,
+      "output_tokens": 498,
+      "cached_tokens": 0,
+      "cost_usd": 0.002856
+    },
+    {
+      "role": "auto-decider",
+      "timestamp": "2026-05-11T02:31:46.979252",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 843,
+      "output_tokens": 391,
+      "cached_tokens": 0,
+      "cost_usd": 0.002798
+    },
+    {
+      "role": "pm-brief",
+      "timestamp": "2026-05-11T02:31:53.855513",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 1088,
+      "output_tokens": 586,
+      "cached_tokens": 0,
+      "cost_usd": 0.004018000000000001
+    },
+    {
+      "role": "architect",
+      "timestamp": "2026-05-11T02:32:02.019682",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 2196,
+      "output_tokens": 1066,
+      "cached_tokens": 0,
+      "cost_usd": 0.007526000000000001
+    },
+    {
+      "role": "builder:database.py",
+      "timestamp": "2026-05-11T02:32:07.818966",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 2906,
+      "output_tokens": 893,
+      "cached_tokens": 0,
+      "cost_usd": 0.007371000000000001
+    },
+    {
+      "role": "builder:static/style.css",
+      "timestamp": "2026-05-11T02:32:14.841325",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 2907,
+      "output_tokens": 1490,
+      "cached_tokens": 0,
+      "cost_usd": 0.010357
+    },
+    {
+      "role": "builder:templates/base.html",
+      "timestamp": "2026-05-11T02:32:18.628305",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 2905,
+      "output_tokens": 745,
+      "cached_tokens": 0,
+      "cost_usd": 0.0066300000000000005
+    },
+    {
+      "role": "builder:templates/index.html",
+      "timestamp": "2026-05-11T02:32:31.493816",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 3707,
+      "output_tokens": 1838,
+      "cached_tokens": 0,
+      "cost_usd": 0.012897
+    },
+    {
+      "role": "builder:app.py",
+      "timestamp": "2026-05-11T02:32:34.826539",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 3816,
+      "output_tokens": 543,
+      "cached_tokens": 0,
+      "cost_usd": 0.006531
+    }
+  ],
+  "slug": "simple-expense-tracker-for-personal-use",
+  "pm_qa": {
+    "q1": {
+      "question": "What's the ONE thing you want to learn/test about expense tracking?",
+      "answer": "Does breaking down spending by category help me understand where money goes?",
+      "auto_reasoning": "For a personal expense tracker MVP, the core question is whether categorization provides useful insight. This is more testable than habit formation (subjective, needs weeks) and more fundamental than forecasting (requires historical data). Simple categorization is the minimal feature that makes expense tracking useful."
+    },
+    "q2": {
+      "question": "How will you input expenses?",
+      "answer": "Manual text input (amount + category + note)",
+      "auto_reasoning": "The original idea is 'simple expense tracker'\u2014manual input is the fastest to build and tests whether users will engage with the core concept. Bank imports and receipt scanning are nice-to-haves that add days of work. Start with the simplest input method."
+    },
+    "q3": {
+      "question": "Where should this live?",
+      "answer": "Web app only (fastest to iterate)",
+      "auto_reasoning": "Web is fastest to deploy and iterate on. The idea doesn't explicitly require mobile (e.g., logging on-the-go), so web suffices for testing. Mobile can come later if the core concept validates."
+    },
+    "q4": {
+      "question": "How long should the MVP track data?",
+      "answer": "Just this week (7 days of test data)",
+      "auto_reasoning": "A throwaway MVP should use minimal data. One week is enough to test whether the categorization and visualization features actually help you understand spending patterns. Long-term data storage adds schema and deployment complexity with no extra learning at this stage."
+    }
+  },
+  "pm_mode": "auto",
+  "qa_report": {
+    "started": true,
+    "boot_error": null,
+    "route_results": [
+      {
+        "method": "GET",
+        "path": "/",
+        "tested_path": "/",
+        "purpose": "Render index page: expense form (category dropdown), list of expenses from this week, summary grouped by category with totals",
+        "status": 200,
+        "error": null,
+        "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
+        "passed": true
+      },
+      {
+        "method": "POST",
+        "path": "/add-expense",
+        "tested_path": "/add-expense",
+        "purpose": "Accept form submission (amount, category, note). Validate amount, insert into DB with today's date, redirect to GET /",
+        "status": 200,
+        "error": null,
+        "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
+        "passed": true
+      }
+    ],
+    "stdout_tail": " * Serving Flask app 'app'\n * Debug mode: on\n",
+    "stderr_tail": "\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:5000\n * Running on http://192.168.1.10:5000\n\u001b[33mPress CTRL+C to quit\u001b[0m\n * Restarting with stat\n * Debugger is active!\n * Debugger PIN: 141-839-396\n127.0.0.1 - - [11/May/2026 02:32:37] \"GET / HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:32:37] \"\u001b[32mPOST /add-expense HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:32:37] \"GET / HTTP/1.1\" 200 -\n/opt/homebrew/Cellar/python@3.14/3.14.3/Frameworks/Python.framework/Versions/3.14/lib/python3.14/multiprocessing/resource_tracker.py:396: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/mp-uvbr59m8'}\n  warnings.warn(\n",
+    "any_failures": false
+  }
+}
