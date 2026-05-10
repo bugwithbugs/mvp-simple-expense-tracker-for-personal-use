@@ -67,26 +67,28 @@
     "port": 5000,
     "dependencies": {
       "python": [
-        "flask"
+        "flask",
+        "flask-login",
+        "werkzeug"
       ],
       "node": []
     },
     "files": [
       {
         "path": "database.py",
-        "purpose": "SQLite setup, schema initialization, and database helper functions (insert expense, fetch weekly expenses, group by category)",
+        "purpose": "SQLite setup, schema initialization, and database helper functions (insert expense, fetch weekly expenses, group by category) (updated: Add users table with username and password_hash columns. Add get_user_by_username(), create_user(), and verify_password() functions. Update all expense queries to filter by user_id. Add user_id foreign key to expenses table.)",
         "depends_on": []
       },
       {
         "path": "app.py",
-        "purpose": "Flask app entry point. Routes: GET / (show form + expense list + summary), POST /add-expense (insert and redirect)",
+        "purpose": "Flask app entry point. Routes: GET / (show form + expense list + summary), POST /add-expense (insert and redirect) (updated: Add Flask-Login integration with login_manager setup. Add GET /login and POST /login routes for authentication. Add GET /logout route. Add @login_required decorator to index and add_expense routes. Update all database calls to include current_user.id. Add session management for logged-in users.)",
         "depends_on": [
           "database.py"
         ]
       },
       {
         "path": "templates/base.html",
-        "purpose": "Base template with header, navigation, and block for page content. Minimal styling inline.",
+        "purpose": "Base template with header, navigation, and block for page content. Minimal styling inline. (updated: Add navigation bar with login/logout links. Show current username when logged in. Add logout button in header. Conditionally display navigation based on authentication status.) (updated: Add a footer section before the closing </body> tag that displays the current year dynamically. Include styling inline or reference static/style.css for footer styling.)",
         "depends_on": []
       },
       {
@@ -99,6 +101,11 @@
       {
         "path": "static/style.css",
         "purpose": "Minimal CSS for form, list, and summary styling. Single-column layout, readable typography.",
+        "depends_on": []
+      },
+      {
+        "path": "templates/login.html",
+        "purpose": "New login page with username/password form. Extends base.html. Include login form, error messages, and link to register if needed. Simple single-column layout matching existing design.",
         "depends_on": []
       }
     ],
@@ -119,6 +126,21 @@
         "method": "POST",
         "path": "/add-expense",
         "purpose": "Accept form submission (amount, category, note). Validate amount, insert into DB with today's date, redirect to GET /"
+      },
+      {
+        "method": "GET",
+        "path": "/login",
+        "purpose": "Display login form for username/password authentication"
+      },
+      {
+        "method": "POST",
+        "path": "/login",
+        "purpose": "Process login form submission, validate credentials, create session, redirect to home"
+      },
+      {
+        "method": "GET",
+        "path": "/logout",
+        "purpose": "Clear user session and redirect to login page"
       }
     ],
     "database_schema": {
@@ -217,7 +239,7 @@
     }
   ],
   "errors": [],
-  "total_cost_usd": 0.060984,
+  "total_cost_usd": 0.14440399999999998,
   "calls": [
     {
       "role": "pm-questions",
@@ -299,6 +321,69 @@
       "output_tokens": 543,
       "cached_tokens": 0,
       "cost_usd": 0.006531
+    },
+    {
+      "role": "iterator:plan",
+      "timestamp": "2026-05-11T02:45:35.504154",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 7103,
+      "output_tokens": 672,
+      "cached_tokens": 0,
+      "cost_usd": 0.010463
+    },
+    {
+      "role": "iterator:rewrite:database.py",
+      "timestamp": "2026-05-11T02:45:42.753518",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 8834,
+      "output_tokens": 1247,
+      "cached_tokens": 0,
+      "cost_usd": 0.015068999999999999
+    },
+    {
+      "role": "iterator:rewrite:app.py",
+      "timestamp": "2026-05-11T02:45:49.080897",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 9200,
+      "output_tokens": 1115,
+      "cached_tokens": 0,
+      "cost_usd": 0.014775
+    },
+    {
+      "role": "iterator:plan",
+      "timestamp": "2026-05-11T02:51:16.126635",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 8395,
+      "output_tokens": 195,
+      "cached_tokens": 0,
+      "cost_usd": 0.00937
+    },
+    {
+      "role": "iterator:rewrite:templates/base.html",
+      "timestamp": "2026-05-11T02:51:20.876109",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 9781,
+      "output_tokens": 930,
+      "cached_tokens": 0,
+      "cost_usd": 0.014431
+    },
+    {
+      "role": "debugger:diagnose",
+      "timestamp": "2026-05-11T02:51:27.746126",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 10699,
+      "output_tokens": 275,
+      "cached_tokens": 0,
+      "cost_usd": 0.012074
+    },
+    {
+      "role": "debugger:fix:templates/login.html",
+      "timestamp": "2026-05-11T02:51:33.101582",
+      "model": "claude-haiku-4-5-20251001",
+      "input_tokens": 1868,
+      "output_tokens": 1074,
+      "cached_tokens": 0,
+      "cost_usd": 0.0072380000000000005
     }
   ],
   "slug": "simple-expense-tracker-for-personal-use",
@@ -348,10 +433,43 @@
         "error": null,
         "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
         "passed": true
+      },
+      {
+        "method": "GET",
+        "path": "/login",
+        "tested_path": "/login",
+        "purpose": "Display login form for username/password authentication",
+        "status": 200,
+        "error": null,
+        "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
+        "passed": true
+      },
+      {
+        "method": "POST",
+        "path": "/login",
+        "tested_path": "/login",
+        "purpose": "Process login form submission, validate credentials, create session, redirect to home",
+        "status": 200,
+        "error": null,
+        "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
+        "passed": true
+      },
+      {
+        "method": "GET",
+        "path": "/logout",
+        "tested_path": "/logout",
+        "purpose": "Clear user session and redirect to login page",
+        "status": 200,
+        "error": null,
+        "body_snippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Expense Tracker</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n            backgro",
+        "passed": true
       }
     ],
     "stdout_tail": " * Serving Flask app 'app'\n * Debug mode: on\n",
-    "stderr_tail": "\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:5000\n * Running on http://192.168.1.10:5000\n\u001b[33mPress CTRL+C to quit\u001b[0m\n * Restarting with stat\n * Debugger is active!\n * Debugger PIN: 141-839-396\n127.0.0.1 - - [11/May/2026 02:32:37] \"GET / HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:32:37] \"\u001b[32mPOST /add-expense HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:32:37] \"GET / HTTP/1.1\" 200 -\n/opt/homebrew/Cellar/python@3.14/3.14.3/Frameworks/Python.framework/Versions/3.14/lib/python3.14/multiprocessing/resource_tracker.py:396: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/mp-uvbr59m8'}\n  warnings.warn(\n",
+    "stderr_tail": "\u001b[31m\u001b[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.\u001b[0m\n * Running on all addresses (0.0.0.0)\n * Running on http://127.0.0.1:5000\n * Running on http://192.168.1.10:5000\n\u001b[33mPress CTRL+C to quit\u001b[0m\n * Restarting with stat\n * Debugger is active!\n * Debugger PIN: 141-839-396\n127.0.0.1 - - [11/May/2026 02:51:35] \"\u001b[32mGET / HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"GET /login?next=/ HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"\u001b[32mPOST /add-expense HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"GET /login?next=/add-expense HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"GET /login HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"\u001b[32mPOST /login HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"GET /login HTTP/1.1\" 200 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"\u001b[32mGET /logout HTTP/1.1\u001b[0m\" 302 -\n127.0.0.1 - - [11/May/2026 02:51:35] \"GET /login?next=/logout HTTP/1.1\" 200 -\n/opt/homebrew/Cellar/python@3.14/3.14.3/Frameworks/Python.framework/Versions/3.14/lib/python3.14/multiprocessing/resource_tracker.py:396: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/mp-5w9wjsyg'}\n  warnings.warn(\n",
     "any_failures": false
-  }
+  },
+  "github_url": "https://github.com/bugwithbugs/mvp-simple-expense-tracker-for-personal-use",
+  "github_repo_name": "mvp-simple-expense-tracker-for-personal-use",
+  "last_iteration": "Add a footer with the current year to the base template."
 }
